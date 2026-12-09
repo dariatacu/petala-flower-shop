@@ -1,0 +1,67 @@
+@model AdminOrdersViewModel
+@{
+    ViewData["Title"] = "Administrare comenzi";
+    var total = Model.Counts.Values.Sum();
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="container">
+    <div class="admin-head">
+        <div>
+            <h1>Comenzi</h1>
+            <div class="sub">@total comenzi în total</div>
+        </div>
+    </div>
+
+    <partial name="_AdminNav" />
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="chip @(Model.Status is null ? "chip-on" : "")" asp-action="Manage">Toate · @total</a>
+        @foreach (var s in Enum.GetValues<OrderStatus>())
+        {
+            <a class="chip @(Model.Status == s ? "chip-on" : "")" asp-action="Manage" asp-route-status="@s">
+                @s.Label() · @(Model.Counts.GetValueOrDefault(s))
+            </a>
+        }
+    </div>
+
+    <div class="card-soft overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-admin table-hover">
+                <thead>
+                    <tr><th>#</th><th>Data</th><th>Client</th><th>Livrare</th><th class="text-end">Produse</th><th class="text-end">Total</th><th>Status</th><th class="text-end">Acțiuni</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in Model.Orders)
+                    {
+                        <tr>
+                            <td class="fw-bold"><a asp-action="Details" asp-route-id="@o.Id">#@o.Id</a></td>
+                            <td class="small text-nowrap">@Format.Date(o.CreatedAt)</td>
+                            <td class="small"><div class="fw-semibold">@o.User?.FullName</div><div class="text-muted">@o.City</div></td>
+                            <td class="small">@o.DeliveryMethod?.Name</td>
+                            <td class="text-end">@o.Items.Sum(i => i.Quantity)</td>
+                            <td class="text-end text-nowrap fw-semibold">@Format.Price(o.Total)</td>
+                            <td>
+                                <form asp-action="UpdateStatus" asp-route-id="@o.Id" method="post">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <select name="status" class="form-select form-select-sm status-select @o.Status.CssClass()" onchange="this.form.submit()"
+                                            disabled="@(o.Status == OrderStatus.Anulata)" aria-label="Status">
+                                        @foreach (var s in Enum.GetValues<OrderStatus>())
+                                        {
+                                            <option value="@s" selected="@(s == o.Status)">@s.Label()</option>
+                                        }
+                                    </select>
+                                </form>
+                            </td>
+                            <td class="text-end"><a class="btn-icon" asp-action="Details" asp-route-id="@o.Id" title="Detalii"><i class="bi bi-eye"></i></a></td>
+                        </tr>
+                    }
+                    @if (Model.Orders.Count == 0)
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-4">Nicio comandă.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

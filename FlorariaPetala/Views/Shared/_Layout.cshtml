@@ -1,0 +1,180 @@
+﻿<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Florăria Petală</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/shop.css" asp-append-version="true" />
+</head>
+<body>
+@{
+    var isAdmin = User.IsInRole(SeedData.AdminRole);
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string c, string? a = null) =>
+        controller == c && (a == null || action == a) ? "active" : "";
+}
+    <div class="topbar text-center small">
+        <i class="bi bi-truck"></i> Livrare gratuită la domiciliu pentru comenzile de peste 500 lei
+    </div>
+    <header class="site-header sticky-top">
+        <nav class="navbar navbar-expand-lg">
+            <div class="container">
+                <a class="navbar-brand brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark">✿</span> Petală
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Meniu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item"><a class="nav-link @Active("Home")" asp-controller="Home" asp-action="Index">Acasă</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Products", "Index")" asp-controller="Products" asp-action="Index">Catalog</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Categories", "Index")" asp-controller="Categories" asp-action="Index">Categorii</a></li>
+                        @if (isAdmin)
+                        {
+                            var outOfStock = await Shop.OutOfStockCountAsync();
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle admin-link" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-shield-lock"></i> Administrare
+                                    @if (outOfStock > 0) { <span class="badge rounded-pill text-bg-danger ms-1" title="Produse fără stoc">@outOfStock</span> }
+                                </a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-controller="Orders" asp-action="Manage"><i class="bi bi-receipt"></i> Comenzi</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" asp-controller="Products" asp-action="Manage"><i class="bi bi-flower1"></i> Produse</a></li>
+                                    @if (outOfStock > 0)
+                                    {
+                                        <li>
+                                            <a class="dropdown-item text-danger" asp-controller="Products" asp-action="Manage" asp-route-stoc="epuizat">
+                                                <i class="bi bi-exclamation-triangle text-danger"></i> Fără stoc (@outOfStock)
+                                            </a>
+                                        </li>
+                                    }
+                                    <li><a class="dropdown-item" asp-controller="Categories" asp-action="Manage"><i class="bi bi-tags"></i> Categorii</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Suppliers" asp-action="Index"><i class="bi bi-building"></i> Furnizori</a></li>
+                                    <li><a class="dropdown-item" asp-controller="DeliveryMethods" asp-action="Index"><i class="bi bi-truck"></i> Modalități de livrare</a></li>
+                                </ul>
+                            </li>
+                        }
+                    </ul>
+
+                    <form class="d-flex nav-search me-lg-3 my-2 my-lg-0" asp-controller="Products" asp-action="Index" method="get" role="search">
+                        <input class="form-control" type="search" name="search" placeholder="Caută flori..." aria-label="Caută"
+                               value="@Context.Request.Query["search"]" />
+                        <button class="btn" type="submit" aria-label="Caută"><i class="bi bi-search"></i></button>
+                    </form>
+
+                    <ul class="navbar-nav align-items-lg-center">
+                        @if (SignInManager.IsSignedIn(User))
+                        {
+                            var currentUser = await UserManager.GetUserAsync(User);
+                            var counts = await Shop.CountsAsync(currentUser!.Id);
+                            <li class="nav-item">
+                                <a class="nav-link icon-link-nav @Active("Wishlist")" asp-controller="Wishlist" asp-action="Index" title="Favorite" aria-label="Favorite">
+                                    <i class="bi bi-heart"></i>
+                                    @if (counts.wishlist > 0) { <span class="count-badge">@counts.wishlist</span> }
+                                    <span class="d-lg-none ms-1">Favorite</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link icon-link-nav @Active("Cart")" asp-controller="Cart" asp-action="Index" title="Coș" aria-label="Coș">
+                                    <i class="bi bi-bag"></i>
+                                    @if (counts.cart > 0) { <span class="count-badge">@counts.cart</span> }
+                                    <span class="d-lg-none ms-1">Coș</span>
+                                </a>
+                            </li>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-person-circle"></i> @(currentUser?.FullName ?? User.Identity?.Name)
+                                    @if (isAdmin) { <span class="badge role-badge ms-1">admin</span> }
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><span class="dropdown-item-text small text-muted">@User.Identity?.Name</span></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" asp-controller="Orders" asp-action="Index"><i class="bi bi-clock-history"></i> Comenzile mele</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Wishlist" asp-action="Index"><i class="bi bi-heart"></i> Favorite</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Cart" asp-action="Index"><i class="bi bi-bag"></i> Coșul meu</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <form asp-controller="Account" asp-action="Logout" method="post">
+                                            <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Deconectare</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Login">Autentificare</a></li>
+                            <li class="nav-item"><a class="btn btn-petala btn-sm ms-lg-2" asp-controller="Account" asp-action="Register">Creează cont</a></li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main role="main" class="site-main">
+        <div class="container">
+            @if (TempData["Success"] is string success)
+            {
+                <div class="alert alert-petala alert-dismissible fade show mt-3" role="alert">
+                    <i class="bi bi-check-circle"></i> @success
+                    @if (TempData["CartLink"] is true)
+                    {
+                        <a class="alert-link ms-2" asp-controller="Cart" asp-action="Index">Vezi coșul <i class="bi bi-arrow-right"></i></a>
+                    }
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Închide"></button>
+                </div>
+            }
+            @if (TempData["Error"] is string error)
+            {
+                <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+                    <i class="bi bi-exclamation-triangle"></i> @error
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Închide"></button>
+                </div>
+            }
+        </div>
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-5">
+                    <div class="brand mb-2"><span class="brand-mark">✿</span> Petală</div>
+                    <p class="small mb-0">Florărie online cu flori proaspete, aranjate cu grijă și livrate cu drag.</p>
+                </div>
+                <div class="col-6 col-md-3">
+                    <h6>Magazin</h6>
+                    <ul class="list-unstyled small">
+                        <li><a asp-controller="Products" asp-action="Index">Catalog</a></li>
+                        <li><a asp-controller="Categories" asp-action="Index">Categorii</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-4">
+                    <h6>Contact</h6>
+                    <ul class="list-unstyled small">
+                        <li><i class="bi bi-geo-alt"></i> Str. Florilor 12, București</li>
+                        <li><i class="bi bi-telephone"></i> 0721 000 000</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="small mt-4 pt-3 border-top footer-copy">&copy; @DateTime.Now.Year Florăria Petală · Proiect Comerț Electronic</div>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

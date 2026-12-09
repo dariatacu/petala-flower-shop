@@ -1,0 +1,11 @@
+﻿@using FlorariaPetala
+@using FlorariaPetala.Models
+@using FlorariaPetala.ViewModels
+@using FlorariaPetala.Services
+@using FlorariaPetala.Data
+@using FlorariaPetala.Controllers
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject ShopService Shop
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers

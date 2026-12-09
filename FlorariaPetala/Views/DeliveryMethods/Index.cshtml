@@ -1,0 +1,44 @@
+@model List<DeliveryMethod>
+@{
+    ViewData["Title"] = "Modalități de livrare";
+}
+
+<div class="container">
+    <div class="admin-head">
+        <div>
+            <h1>Modalități de livrare</h1>
+            <div class="sub">@Model.Count opțiuni</div>
+        </div>
+        <a class="btn btn-petala" asp-action="Create"><i class="bi bi-plus-lg"></i> Adaugă modalitate</a>
+    </div>
+
+    <partial name="_AdminNav" />
+
+    <div class="card-soft overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-admin table-hover">
+                <thead>
+                    <tr><th>Nume</th><th class="text-end">Cost</th><th>Timp estimat</th><th class="text-end">Produse</th><th class="text-end">Acțiuni</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@d.Name</td>
+                            <td class="text-end text-nowrap">@(d.Cost == 0 ? "Gratuit" : Format.Price(d.Cost))</td>
+                            <td class="small">@d.EstimatedTime</td>
+                            <td class="text-end">@d.Products.Count</td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn-icon" asp-action="Edit" asp-route-id="@d.Id" title="Editează"><i class="bi bi-pencil"></i></a>
+                                <form asp-action="Delete" asp-route-id="@d.Id" method="post" class="d-inline"
+                                      data-confirm="Ștergi „@d.Name”?">
+                                    <button type="submit" class="btn-icon danger" title="Șterge"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

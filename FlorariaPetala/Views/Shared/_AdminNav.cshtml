@@ -1,0 +1,10 @@
+@{
+    var c = ViewContext.RouteData.Values["controller"]?.ToString();
+}
+<nav class="admin-nav" aria-label="Administrare">
+    <a class="@(c == "Orders" ? "active" : "")" asp-controller="Orders" asp-action="Manage"><i class="bi bi-receipt"></i> Comenzi</a>
+    <a class="@(c == "Products" ? "active" : "")" asp-controller="Products" asp-action="Manage"><i class="bi bi-flower1"></i> Produse</a>
+    <a class="@(c == "Categories" ? "active" : "")" asp-controller="Categories" asp-action="Manage"><i class="bi bi-tags"></i> Categorii</a>
+    <a class="@(c == "Suppliers" ? "active" : "")" asp-controller="Suppliers" asp-action="Index"><i class="bi bi-building"></i> Furnizori</a>
+    <a class="@(c == "DeliveryMethods" ? "active" : "")" asp-controller="DeliveryMethods" asp-action="Index"><i class="bi bi-truck"></i> Livrare</a>
+</nav>

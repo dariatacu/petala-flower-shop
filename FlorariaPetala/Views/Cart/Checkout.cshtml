@@ -1,0 +1,178 @@
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = "Finalizare comandă";
+    var minDate = DateTime.Today.ToString("yyyy-MM-dd");
+    var isPickup = Model.DeliveryMethods.Any(d => d.Id == Model.DeliveryMethodId && d.IsPickup);
+}
+
+<div class="container">
+    <div class="page-head">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item"><a asp-action="Index">Coș</a></li>
+                <li class="breadcrumb-item active">Finalizare comandă</li>
+            </ol>
+        </nav>
+        <h1>Finalizare comandă</h1>
+    </div>
+
+    <form asp-action="Checkout" method="post" id="checkoutForm" novalidate>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <section class="card-soft p-4 mb-4">
+                    <h2 class="h5 step-title"><span class="step">1</span> Date de livrare</h2>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="RecipientName" class="form-label"></label>
+                            <input asp-for="RecipientName" class="form-control" autocomplete="name" />
+                            <span asp-validation-for="RecipientName"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Phone" class="form-label"></label>
+                            <input asp-for="Phone" class="form-control" autocomplete="tel" placeholder="07xx xxx xxx" />
+                            <span asp-validation-for="Phone"></span>
+                        </div>
+                        <div class="col-md-8">
+                            <label asp-for="Address" class="form-label"></label>
+                            <input asp-for="Address" class="form-control" autocomplete="street-address" />
+                            <span asp-validation-for="Address"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="City" class="form-label"></label>
+                            <input asp-for="City" class="form-control" autocomplete="address-level2" />
+                            <span asp-validation-for="City"></span>
+                        </div>
+                        <div class="col-md-5">
+                            <label asp-for="DeliveryDate" class="form-label"></label>
+                            @if (isPickup)
+                            {
+                                <input asp-for="DeliveryDate" class="form-control" type="date" min="@minDate" readonly />
+                                <span class="small text-muted d-block mt-1"><i class="bi bi-shop"></i> Ridicare din florărie: astăzi, @DateTime.Today.ToString("dd.MM.yyyy")</span>
+                            }
+                            else
+                            {
+                                <input asp-for="DeliveryDate" class="form-control" type="date" min="@minDate" />
+                            }
+                            <span asp-validation-for="DeliveryDate"></span>
+                        </div>
+                        <div class="col-md-7">
+                            <label asp-for="Message" class="form-label"></label>
+                            <input asp-for="Message" class="form-control" placeholder="ex. La mulți ani, mama!" />
+                            <span asp-validation-for="Message"></span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card-soft p-4 mb-4">
+                    <h2 class="h5 step-title"><span class="step">2</span> Modalitate de livrare</h2>
+                    <div class="d-grid gap-2">
+                        @foreach (var d in Model.DeliveryMethods)
+                        {
+                            <label class="radio-card">
+                                <input type="radio" name="DeliveryMethodId" value="@d.Id" checked="@(Model.DeliveryMethodId == d.Id)" data-recalc />
+                                <span class="rc-body">
+                                    <span class="fw-semibold">@d.Name</span>
+                                    <span class="small text-muted d-block">@d.EstimatedTime</span>
+                                </span>
+                                <span class="fw-bold">@(d.Cost == 0 ? "Gratuit" : Format.Price(d.Cost))</span>
+                            </label>
+                        }
+                    </div>
+                    <span asp-validation-for="DeliveryMethodId"></span>
+                </section>
+
+                <section class="card-soft p-4">
+                    <h2 class="h5 step-title"><span class="step">3</span> Plată cu cardul</h2>
+                    <div class="demo-box mb-3">
+                        <i class="bi bi-info-circle"></i> Plată simulată: nu se face nicio tranzacție reală și se salvează doar ultimele 4 cifre.
+                        Card de test: <code>4242 4242 4242 4242</code>, orice dată viitoare, orice CVV.
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label asp-for="CardName" class="form-label"></label>
+                            <input asp-for="CardName" class="form-control" autocomplete="cc-name" />
+                            <span asp-validation-for="CardName"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="CardNumber" class="form-label"></label>
+                            <input asp-for="CardNumber" class="form-control" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="19" data-card />
+                            <span asp-validation-for="CardNumber"></span>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label asp-for="CardExpiry" class="form-label"></label>
+                            <input asp-for="CardExpiry" class="form-control" autocomplete="cc-exp" placeholder="LL/AA" maxlength="5" data-expiry />
+                            <span asp-validation-for="CardExpiry"></span>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label asp-for="CardCvv" class="form-label"></label>
+                            <input asp-for="CardCvv" class="form-control" type="text" inputmode="numeric" autocomplete="cc-csc" maxlength="3" />
+                            <span asp-validation-for="CardCvv"></span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="card-soft p-4 summary-card">
+                    <h2 class="h4 mb-3">Comanda ta</h2>
+                    <ul class="mini-lines">
+                        @foreach (var item in Model.Items)
+                        {
+                            <li>
+                                <img src="@(item.Product!.ImageUrl ?? "/images/placeholder.svg")" alt="" />
+                                <span class="flex-grow-1">
+                                    <span class="d-block fw-semibold">@item.Product.Name</span>
+                                    <span class="small text-muted">@item.Quantity × @Format.Price(item.Product.Price)</span>
+                                </span>
+                                <span class="fw-semibold">@Format.Price(item.Product.Price * item.Quantity)</span>
+                            </li>
+                        }
+                    </ul>
+
+                    <label asp-for="DiscountCode" class="form-label mt-2"></label>
+                    <div class="input-group">
+                        <input asp-for="DiscountCode" class="form-control text-uppercase" placeholder="ex. PETALA10" />
+                        <button type="submit" name="applyDiscount" value="true" formnovalidate class="btn btn-sage">Aplică</button>
+                    </div>
+                    @if (Model.DiscountMessage is not null)
+                    {
+                        <div class="small mt-1 @(Model.DiscountOk ? "text-success" : "text-danger")">
+                            <i class="bi @(Model.DiscountOk ? "bi-check-circle" : "bi-x-circle")"></i> @Model.DiscountMessage
+                        </div>
+                    }
+                    <span asp-validation-for="DiscountCode"></span>
+                    <div class="form-text">Încearcă <code>PETALA10</code> (−10%) sau <code>FLORI20</code> (−20% la comenzi de minim 300 lei).</div>
+
+                    <hr />
+                    <partial name="_Totals" model="Model.Totals" />
+
+                    <button type="submit" class="btn btn-petala btn-lg w-100 mt-3"><i class="bi bi-lock"></i> Plasează comanda · @Format.Price(Model.Totals.Total)</button>
+                    <a class="btn btn-link text-muted w-100 mt-1" asp-action="Index">Înapoi la coș</a>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        // Schimbarea livrării recalculează totalul (trimite formularul ca „Aplică”, fără să plaseze comanda).
+        document.querySelectorAll('[data-recalc]').forEach(r => r.addEventListener('change', () => {
+            const f = document.getElementById('checkoutForm');
+            const h = document.createElement('input');
+            h.type = 'hidden'; h.name = 'applyDiscount'; h.value = 'true';
+            f.appendChild(h); f.submit();
+        }));
+        // Formatare număr card (grupuri de 4) și dată expirare (LL/AA).
+        document.querySelector('[data-card]')?.addEventListener('input', e => {
+            const d = e.target.value.replace(/\D/g, '').slice(0, 16);
+            e.target.value = d.replace(/(.{4})(?=.)/g, '$1 ');
+        });
+        document.querySelector('[data-expiry]')?.addEventListener('input', e => {
+            const d = e.target.value.replace(/\D/g, '').slice(0, 4);
+            e.target.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+        });
+    </script>
+}

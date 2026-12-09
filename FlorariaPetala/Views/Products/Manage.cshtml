@@ -1,0 +1,104 @@
+@model AdminProductListViewModel
+@{
+    ViewData["Title"] = "Administrare produse";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="container">
+    <div class="admin-head">
+        <div>
+            <h1>Produse</h1>
+            <div class="sub">@Model.TotalCount produse · @Model.OutOfStockCount fără stoc · @Model.LowStockCount cu stoc mic</div>
+        </div>
+        <a class="btn btn-petala" asp-action="Create"><i class="bi bi-plus-lg"></i> Adaugă produs</a>
+    </div>
+
+    <partial name="_AdminNav" />
+
+    @if (Model.OutOfStockCount > 0 && Model.StockFilter != "epuizat")
+    {
+        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span><strong>@Model.OutOfStockCount @(Model.OutOfStockCount == 1 ? "produs a rămas" : "produse au rămas") fără stoc.</strong>
+                Pe site apar ca „Stoc epuizat” și nu pot fi comandate.</span>
+            <a class="alert-link ms-auto" asp-action="Manage" asp-route-stoc="epuizat">Vezi-le <i class="bi bi-arrow-right"></i></a>
+        </div>
+    }
+
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+        <a class="chip @(Model.StockFilter is null ? "chip-on" : "")" asp-action="Manage" asp-route-search="@Model.Search">Toate · @Model.TotalCount</a>
+        <a class="chip @(Model.StockFilter == "epuizat" ? "chip-on" : "")" asp-action="Manage" asp-route-stoc="epuizat" asp-route-search="@Model.Search">
+            <i class="bi bi-x-circle"></i> Fără stoc · @Model.OutOfStockCount
+        </a>
+        <a class="chip @(Model.StockFilter == "mic" ? "chip-on" : "")" asp-action="Manage" asp-route-stoc="mic" asp-route-search="@Model.Search">
+            <i class="bi bi-exclamation-circle"></i> Stoc mic (≤ @ProductsController.LowStockLimit) · @Model.LowStockCount
+        </a>
+
+        <form method="get" asp-action="Manage" class="ms-md-auto" style="min-width: 260px">
+            @if (Model.StockFilter is not null) { <input type="hidden" name="stoc" value="@Model.StockFilter" /> }
+            <div class="input-group">
+                <input type="search" class="form-control" name="search" value="@Model.Search" placeholder="Caută produs după nume..." />
+                <button class="btn btn-sage" type="submit" aria-label="Caută"><i class="bi bi-search"></i></button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card-soft overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-admin table-hover">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>Nume</th>
+                        <th>Categorie</th>
+                        <th class="text-end">Preț</th>
+                        <th>Stoc <span class="fw-normal text-lowercase">(modifică și apasă ✓)</span></th>
+                        <th>Furnizor</th>
+                        <th class="text-end">Acțiuni</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Products)
+                    {
+                        <tr class="@(p.IsOutOfStock ? "row-out" : "")">
+                            <td><img class="thumb" src="@(p.ImageUrl ?? "/images/placeholder.svg")" alt="" /></td>
+                            <td>
+                                <a class="fw-semibold text-decoration-none text-reset" asp-action="Details" asp-route-id="@p.Id">@p.Name</a>
+                                @if (p.IsOutOfStock)
+                                {
+                                    <div class="small text-danger"><i class="bi bi-x-circle"></i> Epuizat pe site@(p.StockNote is null ? "" : $": „{p.StockNote}”")</div>
+                                }
+                            </td>
+                            <td class="small">@p.Category?.Name</td>
+                            <td class="text-end text-nowrap">@Format.Price(p.Price)</td>
+                            <td>
+                                <form asp-action="UpdateStock" asp-route-id="@p.Id" method="post" class="stock-form">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <input type="number" name="stock" value="@p.Stock" min="0" max="100000"
+                                           class="form-control form-control-sm stock-input @(p.IsOutOfStock ? "out" : p.Stock <= ProductsController.LowStockLimit ? "low" : "")"
+                                           aria-label="Stoc pentru @p.Name" />
+                                    <button type="submit" class="btn-icon" title="Salvează stocul" aria-label="Salvează stocul"><i class="bi bi-check-lg"></i></button>
+                                </form>
+                            </td>
+                            <td class="small">@p.Supplier?.Name</td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn-icon" asp-action="Edit" asp-route-id="@p.Id" title="Editează"><i class="bi bi-pencil"></i></a>
+                                <a class="btn-icon danger" asp-action="Delete" asp-route-id="@p.Id" title="Șterge"><i class="bi bi-trash"></i></a>
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Products.Count == 0)
+                    {
+                        <tr><td colspan="7" class="text-center text-muted py-4">
+                            @(Model.StockFilter == "epuizat" ? "Toate produsele sunt în stoc. 🌷" : "Niciun produs găsit.")
+                        </td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="small text-muted mt-2">
+        <i class="bi bi-info-circle"></i> Pune stocul pe <strong>0</strong> ca produsul să apară „Stoc epuizat” pe site.
+        Când stocul crește din nou, produsul redevine disponibil automat, iar mesajul pentru clienți se șterge.
+    </p>
+</div>

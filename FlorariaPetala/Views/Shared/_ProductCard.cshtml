@@ -1,0 +1,68 @@
+@model Product
+@{
+    var isNew = Model.CreatedAt > DateTime.UtcNow.AddDays(-7);
+    var signedIn = SignInManager.IsSignedIn(User);
+    var wishlist = await Shop.WishlistIdsAsync(signedIn ? UserManager.GetUserId(User) : null);
+    var inWishlist = wishlist.Contains(Model.Id);
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var loginUrl = Url.Action("Login", "Account", new { returnUrl });
+}
+<div class="product-card @(Model.IsOutOfStock ? "is-out" : "")">
+    <a class="img-wrap" asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id">
+        <img src="@(Model.ImageUrl ?? "/images/placeholder.svg")" alt="@Model.Name" loading="lazy" />
+        @if (Model.Stock == 0)
+        {
+            <span class="stock-badge out">Stoc epuizat</span>
+        }
+        else if (Model.Stock <= 5)
+        {
+            <span class="stock-badge low">Ultimele @Model.Stock bucăți</span>
+        }
+        else if (isNew)
+        {
+            <span class="stock-badge new">Nou</span>
+        }
+    </a>
+    @if (signedIn)
+    {
+        <form asp-controller="Wishlist" asp-action="Toggle" method="post" class="heart-form">
+            <input type="hidden" name="productId" value="@Model.Id" />
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <button type="submit" class="heart-btn @(inWishlist ? "on" : "")" title="@(inWishlist ? "Scoate din favorite" : "Adaugă la favorite")"
+                    aria-label="@(inWishlist ? "Scoate din favorite" : "Adaugă la favorite")">
+                <i class="bi @(inWishlist ? "bi-heart-fill" : "bi-heart")"></i>
+            </button>
+        </form>
+    }
+    else
+    {
+        <a class="heart-btn heart-form" href="@loginUrl" title="Autentifică-te pentru favorite" aria-label="Adaugă la favorite"><i class="bi bi-heart"></i></a>
+    }
+    <div class="body">
+        <span class="cat">@Model.Category?.Name</span>
+        <a class="name" asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a>
+        @if (Model.IsOutOfStock && Model.StockNote is not null)
+        {
+            <div class="stock-note small" title="@Model.StockNote"><i class="bi bi-clock"></i> @Model.StockNote</div>
+        }
+        <div class="d-flex align-items-center justify-content-between gap-2">
+            <span class="price">@Format.Price(Model.Price)</span>
+            @if (Model.Stock == 0)
+            {
+                <span class="small text-danger fw-semibold">Epuizat</span>
+            }
+            else if (signedIn)
+            {
+                <form asp-controller="Cart" asp-action="Add" method="post">
+                    <input type="hidden" name="productId" value="@Model.Id" />
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <button type="submit" class="btn btn-petala btn-sm cart-btn" title="Adaugă în coș"><i class="bi bi-bag-plus"></i> Coș</button>
+                </form>
+            }
+            else
+            {
+                <a class="btn btn-petala btn-sm cart-btn" href="@loginUrl" title="Autentifică-te pentru a cumpăra"><i class="bi bi-bag-plus"></i> Coș</a>
+            }
+        </div>
+    </div>
+</div>

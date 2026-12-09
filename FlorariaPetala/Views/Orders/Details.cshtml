@@ -1,0 +1,147 @@
+@model Order
+@{
+    ViewData["Title"] = $"Comanda #{Model.Id}";
+    var justPlaced = TempData["OrderPlaced"] is true;
+    var isAdmin = User.IsInRole(SeedData.AdminRole);
+    var isOwner = Model.UserId == UserManager.GetUserId(User);
+    var steps = new[] { OrderStatus.Plasata, OrderStatus.InPregatire, OrderStatus.Expediata, OrderStatus.Livrata };
+    var currentStep = Array.IndexOf(steps, Model.Status);
+}
+
+<div class="container">
+    @if (justPlaced)
+    {
+        <div class="order-success card-soft text-center p-4 mt-4">
+            <div class="success-icon"><i class="bi bi-check-lg"></i></div>
+            <h1 class="h2 mt-3">Mulțumim pentru comandă!</h1>
+            <p class="text-muted mb-0">Comanda <strong>#@Model.Id</strong> a fost plasată. O pregătim cu grijă și te ținem la curent.</p>
+        </div>
+    }
+
+    <div class="admin-head">
+        <div>
+            <h1>Comanda #@Model.Id</h1>
+            <div class="sub">Plasată pe @Format.Date(Model.CreatedAt)@(isAdmin && !isOwner ? $" de {Model.User?.FullName} ({Model.User?.Email})" : "")</div>
+        </div>
+        <span class="status-pill lg @Model.Status.CssClass()"><i class="bi @Model.Status.Icon()"></i> @Model.Status.Label()</span>
+    </div>
+
+    @if (Model.Status != OrderStatus.Anulata)
+    {
+        <div class="tracker card-soft p-3 mb-4">
+            @for (var i = 0; i < steps.Length; i++)
+            {
+                <div class="t-step @(i <= currentStep ? "done" : "")">
+                    <span class="dot"><i class="bi @steps[i].Icon()"></i></span>
+                    <span class="lbl">@steps[i].Label()</span>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card-soft">
+                @foreach (var item in Model.Items)
+                {
+                    <div class="line-item">
+                        <img class="line-thumb" src="@(item.Product?.ImageUrl ?? "/images/placeholder.svg")" alt="@item.ProductName" />
+                        <div class="line-info">
+                            @if (item.Product is not null)
+                            {
+                                <a class="line-name" asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId">@item.ProductName</a>
+                            }
+                            else
+                            {
+                                <span class="line-name">@item.ProductName</span>
+                                <div class="small text-muted">Produs retras din magazin</div>
+                            }
+                            <div class="small text-muted">@item.Quantity × @Format.Price(item.UnitPrice)</div>
+                        </div>
+                        <div class="line-price">@Format.Price(item.UnitPrice * item.Quantity)</div>
+                    </div>
+                }
+            </div>
+
+            @if (isOwner)
+            {
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <form asp-action="Reorder" asp-route-id="@Model.Id" method="post">
+                        <button type="submit" class="btn btn-outline-petala"><i class="bi bi-arrow-repeat"></i> Comandă din nou</button>
+                    </form>
+                    @if (Model.Status == OrderStatus.Plasata)
+                    {
+                        <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-confirm="Sigur vrei să anulezi comanda #@Model.Id?">
+                            <button type="submit" class="btn btn-outline-danger rounded-pill"><i class="bi bi-x-circle"></i> Anulează comanda</button>
+                        </form>
+                    }
+                    <a class="btn btn-link text-muted" asp-action="Index">Toate comenzile mele</a>
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card-soft p-4 mb-4">
+                <h2 class="h5 mb-3">Livrare</h2>
+                <div class="info-row">
+                    <i class="bi bi-person"></i>
+                    <div><div class="label">Destinatar</div><div class="fw-semibold">@Model.RecipientName</div><div class="small text-muted">@Model.Phone</div></div>
+                </div>
+                <div class="info-row">
+                    <i class="bi bi-geo-alt"></i>
+                    <div><div class="label">Adresă</div><div>@Model.Address, @Model.City</div></div>
+                </div>
+                <div class="info-row">
+                    <i class="bi bi-truck"></i>
+                    <div>
+                        <div class="label">Modalitate</div>
+                        <div>@Model.DeliveryMethod?.Name</div>
+                        @if (Model.DeliveryDate.HasValue) { <div class="small text-muted">Data dorită: @Model.DeliveryDate.Value.ToString("dd.MM.yyyy")</div> }
+                    </div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.Message))
+                {
+                    <div class="info-row">
+                        <i class="bi bi-envelope-heart"></i>
+                        <div><div class="label">Mesaj pe card</div><div class="fst-italic">„@Model.Message”</div></div>
+                    </div>
+                }
+                <div class="info-row">
+                    <i class="bi bi-credit-card"></i>
+                    <div><div class="label">Plată</div><div>Card •••• @Model.CardLast4</div></div>
+                </div>
+            </div>
+
+            <div class="card-soft p-4">
+                <h2 class="h5 mb-3">Total</h2>
+                <dl class="totals">
+                    <div><dt>Subtotal produse</dt><dd>@Format.Price(Model.Subtotal)</dd></div>
+                    @if (Model.Discount > 0)
+                    {
+                        <div class="discount"><dt>Reducere @Model.DiscountCode</dt><dd>−@Format.Price(Model.Discount)</dd></div>
+                    }
+                    <div><dt>Livrare</dt><dd>@(Model.DeliveryCost == 0 ? "Gratuită" : Format.Price(Model.DeliveryCost))</dd></div>
+                    <div class="grand"><dt>Total plătit</dt><dd>@Format.Price(Model.Total)</dd></div>
+                </dl>
+            </div>
+
+            @if (isAdmin)
+            {
+                <div class="card-soft p-4 mt-4">
+                    <h2 class="h5 mb-3"><i class="bi bi-shield-lock text-sage"></i> Schimbă statusul</h2>
+                    <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                        <select name="status" class="form-select" disabled="@(Model.Status == OrderStatus.Anulata)">
+                            @foreach (var s in Enum.GetValues<OrderStatus>())
+                            {
+                                <option value="@s" selected="@(s == Model.Status)">@s.Label()</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-sage" disabled="@(Model.Status == OrderStatus.Anulata)">Salvează</button>
+                    </form>
+                    <a class="small d-inline-block mt-2" asp-action="Manage">Înapoi la toate comenzile</a>
+                </div>
+            }
+        </div>
+    </div>
+</div>

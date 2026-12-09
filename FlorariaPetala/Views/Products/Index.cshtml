@@ -1,0 +1,126 @@
+@model CatalogViewModel
+@{
+    ViewData["Title"] = Model.CategoryName ?? "Catalog";
+    var sortOptions = new Dictionary<string, string>
+    {
+        ["nou"] = "Cele mai noi",
+        ["pret-asc"] = "Preț crescător",
+        ["pret-desc"] = "Preț descrescător",
+        ["nume"] = "Nume (A–Z)"
+    };
+    var allCount = Model.Categories.Sum(c => c.Products.Count);
+}
+
+<div class="container">
+    <div class="page-head">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Acasă</a></li>
+                <li class="breadcrumb-item @(Model.CategoryName is null ? "active" : "")">
+                    @if (Model.CategoryName is null) { <text>Catalog</text> }
+                    else { <a asp-action="Index">Catalog</a> }
+                </li>
+                @if (Model.CategoryName is not null)
+                {
+                    <li class="breadcrumb-item active">@Model.CategoryName</li>
+                }
+            </ol>
+        </nav>
+        <h1>@(Model.CategoryName ?? "Toate florile")</h1>
+        <p>@Model.TotalCount @(Model.TotalCount == 1 ? "produs" : "produse")</p>
+    </div>
+
+    <div class="row g-4">
+        <aside class="col-lg-3">
+            <div class="filter-panel card-soft p-3">
+                <h6>Categorii</h6>
+                <div class="cat-list">
+                    <a class="@(Model.CategoryId is null ? "active" : "")" asp-action="Index" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort">
+                        Toate <span class="n">@allCount</span>
+                    </a>
+                    @foreach (var c in Model.Categories)
+                    {
+                        <a class="@(Model.CategoryId == c.Id ? "active" : "")" asp-action="Index" asp-route-categoryId="@c.Id"
+                           asp-route-search="@Model.Search" asp-route-sort="@Model.Sort">
+                            @c.Name <span class="n">@c.Products.Count</span>
+                        </a>
+                    }
+                </div>
+            </div>
+        </aside>
+
+        <section class="col-lg-9">
+            <form method="get" asp-action="Index" class="card-soft p-3 mb-3">
+                @if (Model.CategoryId.HasValue)
+                {
+                    <input type="hidden" name="categoryId" value="@Model.CategoryId" />
+                }
+                <div class="row g-2 align-items-center">
+                    <div class="col-md">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                            <input type="search" class="form-control" name="search" value="@Model.Search" placeholder="Caută după nume, descriere sau categorie..." />
+                        </div>
+                    </div>
+                    <div class="col-md-auto">
+                        <select class="form-select" name="sort" onchange="this.form.submit()" aria-label="Sortare">
+                            @foreach (var opt in sortOptions)
+                            {
+                                <option value="@opt.Key" selected="@(Model.Sort == opt.Key)">@opt.Value</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-auto">
+                        <button class="btn btn-petala w-100" type="submit">Caută</button>
+                    </div>
+                </div>
+            </form>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <div class="mb-3">
+                    Rezultate pentru <strong>„@Model.Search”</strong>
+                    <a class="chip ms-2" asp-action="Index" asp-route-categoryId="@Model.CategoryId" asp-route-sort="@Model.Sort">
+                        Șterge căutarea <i class="bi bi-x"></i>
+                    </a>
+                </div>
+            }
+
+            @if (Model.Products.Count == 0)
+            {
+                <div class="empty-state card-soft">
+                    <i class="bi bi-flower2"></i>
+                    <h3 class="mt-3">Nu am găsit nimic</h3>
+                    <p>Încearcă alt termen de căutare sau altă categorie.</p>
+                    <a class="btn btn-petala" asp-action="Index">Vezi toate produsele</a>
+                </div>
+            }
+            else
+            {
+                <div class="row g-4">
+                    @foreach (var product in Model.Products)
+                    {
+                        <div class="col-6 col-md-4">
+                            <partial name="_ProductCard" model="product" />
+                        </div>
+                    }
+                </div>
+
+                @if (Model.TotalPages > 1)
+                {
+                    <nav class="mt-4" aria-label="Paginare">
+                        <ul class="pagination justify-content-center">
+                            @for (var i = 1; i <= Model.TotalPages; i++)
+                            {
+                                <li class="page-item @(i == Model.Page ? "active" : "")">
+                                    <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-categoryId="@Model.CategoryId"
+                                       asp-route-search="@Model.Search" asp-route-sort="@Model.Sort">@i</a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                }
+            }
+        </section>
+    </div>
+</div>

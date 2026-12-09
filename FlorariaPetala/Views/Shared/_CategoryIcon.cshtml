@@ -1,0 +1,10 @@
+@model string
+@{
+    var name = Model.ToLowerInvariant();
+    var icon = name.Contains("trandafir") ? "bi-flower1"
+             : name.Contains("cutie") ? "bi-box2-heart"
+             : name.Contains("ghiveci") || name.Contains("plant") ? "bi-flower3"
+             : name.Contains("coș") || name.Contains("cadou") ? "bi-gift"
+             : "bi-flower2";
+}
+<i class="bi @icon"></i>

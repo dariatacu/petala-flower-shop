@@ -1,0 +1,23 @@
+@model Product
+@{
+    ViewData["Title"] = "Șterge produs";
+}
+
+<div class="container">
+    <div class="card-soft p-4 mx-auto my-5" style="max-width: 560px">
+        <h1 class="h3 mb-3"><i class="bi bi-exclamation-triangle text-danger"></i> Ștergi acest produs?</h1>
+        <div class="d-flex gap-3 align-items-center mb-3">
+            <img class="img-preview" style="max-width: 110px" src="@(Model.ImageUrl ?? "/images/placeholder.svg")" alt="" />
+            <div>
+                <div class="fw-bold fs-5">@Model.Name</div>
+                <div class="text-muted small">@Model.Category?.Name · @Model.Supplier?.Name</div>
+                <div class="fw-semibold">@Format.Price(Model.Price) · stoc @Model.Stock</div>
+            </div>
+        </div>
+        <p class="text-muted small">Produsul va fi scos și din coșurile și listele de favorite ale clienților. Comenzile deja plasate nu sunt afectate. Acțiunea nu poate fi anulată.</p>
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger rounded-pill px-4"><i class="bi bi-trash"></i> Da, șterge</button>
+            <a class="btn btn-outline-secondary rounded-pill" asp-action="Manage">Renunță</a>
+        </form>
+    </div>
+</div>

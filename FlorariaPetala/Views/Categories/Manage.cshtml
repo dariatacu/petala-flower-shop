@@ -1,0 +1,43 @@
+@model List<Category>
+@{
+    ViewData["Title"] = "Administrare categorii";
+}
+
+<div class="container">
+    <div class="admin-head">
+        <div>
+            <h1>Categorii</h1>
+            <div class="sub">@Model.Count categorii</div>
+        </div>
+        <a class="btn btn-petala" asp-action="Create"><i class="bi bi-plus-lg"></i> Adaugă categorie</a>
+    </div>
+
+    <partial name="_AdminNav" />
+
+    <div class="card-soft overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-admin table-hover">
+                <thead>
+                    <tr><th>Nume</th><th>Descriere</th><th class="text-end">Produse</th><th class="text-end">Acțiuni</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold text-nowrap"><partial name="_CategoryIcon" model="c.Name" /> @c.Name</td>
+                            <td class="small text-muted">@c.Description</td>
+                            <td class="text-end">@c.Products.Count</td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn-icon" asp-action="Edit" asp-route-id="@c.Id" title="Editează"><i class="bi bi-pencil"></i></a>
+                                <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline"
+                                      data-confirm="Ștergi categoria „@c.Name”?">
+                                    <button type="submit" class="btn-icon danger" title="Șterge"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

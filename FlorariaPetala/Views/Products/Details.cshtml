@@ -1,0 +1,151 @@
+@model Product
+@{
+    ViewData["Title"] = Model.Name;
+    var related = ViewBag.Related as List<Product> ?? [];
+    var isAdmin = User.IsInRole(SeedData.AdminRole);
+    var inWishlist = (await Shop.WishlistIdsAsync(UserManager.GetUserId(User))).Contains(Model.Id);
+}
+
+<div class="container">
+    <nav aria-label="breadcrumb" class="pt-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Acasă</a></li>
+            <li class="breadcrumb-item"><a asp-action="Index">Catalog</a></li>
+            <li class="breadcrumb-item"><a asp-action="Index" asp-route-categoryId="@Model.CategoryId">@Model.Category?.Name</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
+        </ol>
+    </nav>
+
+    <div class="row g-5 mt-0">
+        <div class="col-lg-6">
+            <div class="detail-img">
+                <img src="@(Model.ImageUrl ?? "/images/placeholder.svg")" alt="@Model.Name" />
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <span class="chip mb-2"><partial name="_CategoryIcon" model="Model.Category?.Name ?? string.Empty" /> @Model.Category?.Name</span>
+            <h1 class="mb-2">@Model.Name</h1>
+            <div class="detail-price mb-2">@Format.Price(Model.Price)</div>
+
+            <div class="mb-3">
+                @if (Model.IsOutOfStock)
+                {
+                    <div class="out-of-stock-box">
+                        <i class="bi bi-flower2"></i>
+                        <div>
+                            <div class="fw-bold">Momentan nu mai avem acest produs</div>
+                            <div class="small">@(Model.StockNote ?? "Îl poți adăuga la favorite și revii când e din nou disponibil.")</div>
+                        </div>
+                    </div>
+                }
+                else if (Model.Stock <= 5)
+                {
+                    <span class="text-warning fw-bold"><i class="bi bi-exclamation-circle"></i> Ultimele @Model.Stock bucăți în stoc</span>
+                }
+                else
+                {
+                    <span class="text-success fw-bold"><i class="bi bi-check-circle"></i> În stoc (@Model.Stock bucăți)</span>
+                }
+            </div>
+
+            <p class="text-secondary" style="white-space: pre-line">@Model.Description</p>
+
+            <div class="buy-box d-flex flex-wrap gap-2 align-items-stretch">
+                @if (SignInManager.IsSignedIn(User))
+                {
+                    @if (Model.Stock > 0)
+                    {
+                        <form asp-controller="Cart" asp-action="Add" method="post" class="d-flex gap-2 flex-grow-1">
+                            <input type="hidden" name="productId" value="@Model.Id" />
+                            <input type="hidden" name="returnUrl" value="@(Context.Request.Path)" />
+                            <div class="qty-input">
+                                <button type="button" class="qty-btn" data-step="-1" aria-label="Scade">−</button>
+                                <input type="number" name="quantity" value="1" min="1" max="@Model.Stock" aria-label="Cantitate" />
+                                <button type="button" class="qty-btn" data-step="1" aria-label="Crește">+</button>
+                            </div>
+                            <button type="submit" class="btn btn-petala btn-lg flex-grow-1"><i class="bi bi-bag-plus"></i> Adaugă în coș</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <button class="btn btn-secondary btn-lg flex-grow-1 rounded-pill" disabled>Stoc epuizat</button>
+                    }
+                    <form asp-controller="Wishlist" asp-action="Toggle" method="post">
+                        <input type="hidden" name="productId" value="@Model.Id" />
+                        <input type="hidden" name="returnUrl" value="@(Context.Request.Path)" />
+                        @if (inWishlist)
+                        {
+                            <button type="submit" class="btn btn-outline-petala btn-lg h-100 active-heart" title="Scoate din favorite"><i class="bi bi-heart-fill"></i> În favorite</button>
+                        }
+                        else
+                        {
+                            <button type="submit" class="btn btn-outline-petala btn-lg h-100" title="Adaugă la favorite"><i class="bi bi-heart"></i> Favorite</button>
+                        }
+                    </form>
+                }
+                else
+                {
+                    <a class="btn btn-petala btn-lg flex-grow-1" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">
+                        <i class="bi bi-box-arrow-in-right"></i> Autentifică-te pentru a comanda
+                    </a>
+                }
+            </div>
+
+            <div class="card-soft px-3 py-1 my-4">
+                <div class="info-row">
+                    <i class="bi bi-truck"></i>
+                    <div>
+                        <div class="label">Modalitate de livrare</div>
+                        <div class="fw-semibold">@Model.DeliveryMethod?.Name · @Format.Price(Model.DeliveryMethod?.Cost ?? 0)</div>
+                        <div class="small text-muted">@Model.DeliveryMethod?.EstimatedTime</div>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <i class="bi bi-building"></i>
+                    <div>
+                        <div class="label">Furnizor</div>
+                        <div class="fw-semibold">@Model.Supplier?.Name</div>
+                        <div class="small text-muted">@Model.Supplier?.Location</div>
+                    </div>
+                </div>
+            </div>
+
+            @if (isAdmin)
+            {
+                <div class="d-flex gap-2 mt-3">
+                    <a class="btn btn-sage" asp-action="Edit" asp-route-id="@Model.Id"><i class="bi bi-pencil"></i> Editează</a>
+                    <a class="btn btn-outline-danger rounded-pill" asp-action="Delete" asp-route-id="@Model.Id"><i class="bi bi-trash"></i> Șterge</a>
+                </div>
+            }
+
+            @if (Model.SpecificationList.Any())
+            {
+                <h2 class="h4 mt-4 mb-2">Specificații</h2>
+                <table class="table spec-table">
+                    <tbody>
+                        @foreach (var spec in Model.SpecificationList)
+                        {
+                            <tr><th scope="row">@spec.Key</th><td>@spec.Value</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+
+    @if (related.Count > 0)
+    {
+        <div class="section-title">
+            <h2>Din aceeași categorie</h2>
+        </div>
+        <div class="row g-4">
+            @foreach (var p in related)
+            {
+                p.Category = Model.Category;
+                <div class="col-6 col-md-3">
+                    <partial name="_ProductCard" model="p" />
+                </div>
+            }
+        </div>
+    }
+</div>

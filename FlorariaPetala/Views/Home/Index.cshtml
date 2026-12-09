@@ -1,0 +1,58 @@
+﻿@model HomeViewModel
+@{
+    ViewData["Title"] = "Acasă";
+}
+
+<div class="container">
+    <section class="hero">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="chip mb-3"><i class="bi bi-stars"></i> Flori proaspete în fiecare dimineață</span>
+                <h1 class="mb-3">Fiecare petală<br />spune o poveste.</h1>
+                <p class="lead mb-4">Buchete, trandafiri, aranjamente în cutie și plante în ghiveci, alese cu grijă de florăriile noastre partenere.</p>
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <a class="btn btn-petala btn-lg" asp-controller="Products" asp-action="Index">Vezi catalogul</a>
+                    <a class="btn btn-outline-petala btn-lg" asp-controller="Categories" asp-action="Index">Categorii</a>
+                </div>
+                <div class="hero-perks">
+                    <span><i class="bi bi-truck"></i> Livrare gratuită peste 500 lei</span>
+                    <span><i class="bi bi-flower2"></i> Prospețime garantată</span>
+                    <span><i class="bi bi-envelope-heart"></i> Card cu mesaj gratuit</span>
+                </div>
+            </div>
+            <div class="col-lg-5 text-center">
+                <img class="hero-img img-fluid" src="~/images/products/buchet-bujori.svg" alt="Buchet de bujori" />
+            </div>
+        </div>
+    </section>
+
+    <div class="section-title">
+        <h2>Categorii</h2>
+        <a asp-controller="Categories" asp-action="Index">Toate categoriile <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="row g-3">
+        @foreach (var category in Model.Categories)
+        {
+            <div class="col-6 col-md-4 col-lg">
+                <a class="category-tile" asp-controller="Products" asp-action="Index" asp-route-categoryId="@category.Id">
+                    <div class="icon"><partial name="_CategoryIcon" model="category.Name" /></div>
+                    <h3>@category.Name</h3>
+                    <span class="count">@category.Products.Count produse</span>
+                </a>
+            </div>
+        }
+    </div>
+
+    <div class="section-title">
+        <h2>Noutăți în florărie</h2>
+        <a asp-controller="Products" asp-action="Index">Vezi tot <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="row g-4">
+        @foreach (var product in Model.NewProducts)
+        {
+            <div class="col-6 col-md-4 col-lg-3">
+                <partial name="_ProductCard" model="product" />
+            </div>
+        }
+    </div>
+</div>

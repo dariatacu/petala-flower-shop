@@ -1,0 +1,30 @@
+@model Category
+@{
+    var isEdit = Model.Id != 0;
+    ViewData["Title"] = isEdit ? "Editează categoria" : "Adaugă categorie";
+}
+
+<div class="container">
+    <div class="admin-head">
+        <h1>@ViewData["Title"]</h1>
+        <a class="btn btn-outline-petala" asp-action="Manage"><i class="bi bi-arrow-left"></i> Înapoi</a>
+    </div>
+
+    <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@(isEdit ? Model.Id : null)" method="post" class="card-soft p-4" style="max-width: 640px">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name"></span>
+        </div>
+        <div class="mb-4">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Description"></span>
+        </div>
+        <button type="submit" class="btn btn-petala"><i class="bi bi-check-lg"></i> Salvează</button>
+        <a class="btn btn-link text-muted" asp-action="Manage">Renunță</a>
+    </form>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

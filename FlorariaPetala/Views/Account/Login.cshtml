@@ -1,0 +1,38 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Autentificare";
+}
+
+<div class="container">
+    <div class="auth-wrap">
+        <div class="card-soft auth-card">
+            <div class="text-center mb-4">
+                <div class="brand fs-2"><span class="brand-mark">✿</span></div>
+                <h1>Bine ai revenit</h1>
+                <p class="text-muted mb-0">Intră în cont ca să comanzi mai ușor.</p>
+            </div>
+
+            <form asp-action="Login" method="post">
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" autocomplete="username" autofocus />
+                    <span asp-validation-for="Email"></span>
+                </div>
+                <div class="mb-4">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                    <span asp-validation-for="Password"></span>
+                </div>
+                <button type="submit" class="btn btn-petala w-100 btn-lg">Autentificare</button>
+            </form>
+
+            <p class="text-center mt-3 mb-0 small">
+                Nu ai cont? <a asp-action="Register" asp-route-returnUrl="@Model.ReturnUrl">Creează unul acum</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

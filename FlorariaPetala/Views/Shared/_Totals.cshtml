@@ -1,0 +1,27 @@
+@model OrderTotals
+<dl class="totals">
+    <div><dt>Subtotal produse</dt><dd>@Format.Price(Model.Subtotal)</dd></div>
+    @if (Model.Discount > 0)
+    {
+        <div class="discount"><dt>Reducere @Model.DiscountCode (−@Model.DiscountPercent%)</dt><dd>−@Format.Price(Model.Discount)</dd></div>
+    }
+    <div>
+        <dt>Livrare</dt>
+        <dd>@(Model.FreeDelivery ? "Gratuită" : Model.DeliveryCost == 0 ? "Gratuită" : Format.Price(Model.DeliveryCost))</dd>
+    </div>
+    <div class="grand"><dt>Total</dt><dd>@Format.Price(Model.Total)</dd></div>
+</dl>
+@if (!Model.FreeDelivery && Model.Subtotal > 0)
+{
+    var left = ShopService.FreeDeliveryThreshold - Model.Subtotal;
+    <div class="free-ship small">
+        <i class="bi bi-truck"></i> Mai adaugă produse de <strong>@Format.Price(left)</strong> pentru livrare gratuită la domiciliu.
+        <div class="progress mt-1" role="progressbar" aria-label="Progres livrare gratuită">
+            <div class="progress-bar" style="width: @(Math.Min(100, (int)(Model.Subtotal / ShopService.FreeDeliveryThreshold * 100)))%"></div>
+        </div>
+    </div>
+}
+else if (Model.FreeDelivery)
+{
+    <div class="free-ship small ok"><i class="bi bi-check-circle"></i> Ai livrare gratuită la domiciliu (comandă peste @Format.Price(ShopService.FreeDeliveryThreshold))!</div>
+}
